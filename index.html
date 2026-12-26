@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ne"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>मेरो पैसा</title><meta name="theme-color" content="#087b55"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!DOCTYPE html><html lang="ne"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>मेरो पैसा</title><meta name="theme-color" content="#087b55"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--g:#12805a;--g2:#e5f5ed;--ink:#17352a;--mu:#718078;--bg:#f3f7f4;--card:#fff;--line:#e3ece6;--red:#b92f35;--r2:#fff0ef}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--g:#3fc18f;--g2:#1d3a2d;--ink:#e4f2ea;--mu:#9bb0a5;--bg:#0f1b16;--card:#17271f;--line:#2a3f34;--red:#ff9a9a;--r2:#3d2222}}
@@ -656,5 +656,45 @@ draw();
 </style>
 <script>
 (()=>{const g=document.querySelector('#home [aria-label="दैनिक बचत खेल खोल्नुहोस्"]');if(!g)return;g.id='gfab';g.className='';g.textContent='रु';})();
+</script>
+<style>#cloudbtn{margin-left:auto;font-size:13px;padding:8px 11px;white-space:nowrap}</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(()=>{
+const btn=document.createElement('button');btn.id='cloudbtn';btn.className='soft';btn.textContent='☁ Login';
+document.querySelector('header').append(btn);
+if(!window.firebase){btn.textContent='☁ Offline';btn.onclick=()=>location.reload();return}
+firebase.initializeApp({apiKey:"AIzaSyBtuzeix0bazwIUdEpq3d8dUxkjQZ0qfRs",authDomain:"mero-paisa-76040.firebaseapp.com",projectId:"mero-paisa-76040",storageBucket:"mero-paisa-76040.firebasestorage.app",messagingSenderId:"492563099646",appId:"1:492563099646:web:806ced6ab5bd10ac49daaf"});
+const auth=firebase.auth(),db=firebase.firestore();
+let ref=null,stop=null,ready=false,timer,asking=false;
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const baseKey=()=>'mpBase_'+ref.id;
+async function push(){const json=JSON.stringify(data);btn.textContent='☁ …';
+try{await ref.set({json,updated:Date.now()});set(baseKey(),json);btn.textContent='☁ ✓'}catch(e){btn.textContent='☁ !';alert('Cloud मा सेभ भएन: '+(e.code||e.message))}}
+const oldPersist=persist;
+persist=function(){oldPersist();if(ref&&ready){clearTimeout(timer);timer=setTimeout(push,800)}};
+function apply(json){data={...blank(),...JSON.parse(json)};oldPersist();set(baseKey(),JSON.stringify(data))}
+async function sync(snap){
+if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||asking)return;
+const cloud=snap.exists?snap.data().json:null,local=JSON.stringify(data),base=get(baseKey());
+if(cloud===null){ready=true;return push()}
+if(cloud===local){set(baseKey(),local)}
+else if(local===base){apply(cloud)}
+else if(cloud===base){ready=true;return push()}
+else if(!data.transactions.length&&!(data.loans||[]).length&&!base){apply(cloud)}
+else{asking=true;set('mpConflictBackup',JSON.stringify({local,cloud}));
+const useCloud=await ask('Cloud र यो फोनको डाटा फरक छ। "ठीक छ" = Cloud को डाटा लिने। "रद्द" = यो फोनको डाटा राख्ने।');asking=false;
+if(useCloud)apply(cloud);else{ready=true;return push()}}
+ready=true;btn.textContent='☁ ✓'}
+auth.onAuthStateChanged(u=>{if(stop)stop();stop=null;ready=false;clearTimeout(timer);ref=null;
+if(!u){btn.textContent='☁ Login';return}
+ref=db.collection('users').doc(u.uid);btn.textContent='☁ …';
+stop=ref.onSnapshot({includeMetadataChanges:true},sync,e=>{btn.textContent='☁ !';alert('Cloud जोडिएन: '+e.code)})});
+btn.onclick=async()=>{
+if(auth.currentUser){if(await ask(auth.currentUser.email+' बाट Logout गर्ने?'))auth.signOut();return}
+auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert('Login भएन: '+e.code))};
+})();
 </script>
 </body></html>
