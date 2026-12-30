@@ -2705,16 +2705,17 @@ function openDet(id){
     renderPermCard();
   };
   window.renderPermCard=async function(){
-    const pg=document.getElementById('pg-profile');if(!pg||!isAdm())return;
-    let card=document.getElementById('perm-card');
-    if(!card){card=document.createElement('div');card.id='perm-card';card.style.cssText='margin:12px 16px;padding:14px;border-radius:18px;background:#fff;border:1px solid #E6E0EF;box-shadow:0 6px 18px rgba(91,42,134,.08)';pg.appendChild(card);}
+    const home=document.getElementById('perm-card-pg-home'); if(home)home.remove();
+    if(!isAdm()){ const r0=document.getElementById('perm-row'); if(r0)r0.remove(); return; }
+    const pg=document.getElementById('pg-profile'); if(!pg)return;
     let on=false; try{const d=await db.collection('settings').doc('perm').get();on=!!(d.exists&&d.data().readOnly);}catch(e){}
-    card.innerHTML='<div style="font-size:14px;font-weight:900;color:#5B2A86;margin-bottom:4px">🔐 सदस्यको अनुमति</div>'
-      +'<div style="font-size:12px;color:#6E6884;margin-bottom:10px">'+(on?'अहिले: सदस्य केवल हेर्न सक्छन् (edit/entry बन्द)':'अहिले: सदस्य edit / entry गर्न सक्छन्')+'</div>'
-      +'<button onclick="togglePermCard()" style="width:100%;padding:11px;border:0;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:'+(on?'#16A34A':'#F26B21')+'">'+(on?'✅ Edit / Entry खुला गर्नुस्':'🔒 केवल हेर्ने मोड (Lock)')+'</button>';
+    let row=document.getElementById('perm-row');
+    if(!row){row=document.createElement('div');row.id='perm-row';row.style.cssText='margin:10px 16px;display:flex;justify-content:flex-end';const lo=pg.querySelector('[onclick="doLogout()"]');if(lo&&lo.parentNode)lo.parentNode.insertBefore(row,lo);else pg.appendChild(row);}
+    row.innerHTML='<button onclick="togglePermCard()" style="border:0;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:800;color:#fff;cursor:pointer;background:'+(on?'#DC2626':'#16A34A')+'">'+(on?'Hide':'Show')+'</button>';
   };
   const o=window.go;
-  window.go=function(p){ const r=o.apply(this,arguments); if(p==='profile')setTimeout(renderPermCard,400); return r; };
+  window.go=function(p){ const r=o.apply(this,arguments); setTimeout(renderPermCard,600); return r; };
+  setTimeout(renderPermCard,1500);
 })();
 function closeDet(){document.getElementById('det').classList.remove('open');document.getElementById('nav').style.display='flex';}
 function dTab(t,btn){document.querySelectorAll('.dtab').forEach(x=>x.classList.remove('on'));btn.classList.add('on');CDT=t;loadDT(t);}
